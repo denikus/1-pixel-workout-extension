@@ -69,7 +69,7 @@ This project uses **two separate Vite configurations** to handle Chrome extensio
 
 #### Cooldown System
 [src/background.js:3-50](src/background.js#L3-L50):
-- **Duration**: 15 minutes (configurable via `COOLDOWN_PERIOD`)
+- **Duration**: 30 minutes after Skip (`COOLDOWN_PERIOD_SKIP`), 2 hours after a completed workout (`COOLDOWN_PERIOD_WORKOUT`). Starting a workout sets the 30-minute cooldown; completion upgrades it to 2 hours
 - **State**: Stored in both in-memory (`cooldownUntil` timestamp) and `chrome.storage.local` (survives service worker restarts)
 - **Triggers**: Both "Skip" and workout completion start cooldown
 - **Fast path optimization**: Checks in-memory value first, falls back to storage if service worker restarted
@@ -113,7 +113,7 @@ Configure via `.env` files during development/build.
 
 ## Common Modifications
 
-**Change cooldown duration**: Edit `COOLDOWN_PERIOD` in [src/background.js:4](src/background.js#L4)
+**Change cooldown duration**: Edit `COOLDOWN_PERIOD_SKIP` / `COOLDOWN_PERIOD_WORKOUT` in [src/background.js](src/background.js)
 
 **Modify URL matching logic**: Update `checkUrl()` in [src/background.js:53-71](src/background.js#L53-L71)
 

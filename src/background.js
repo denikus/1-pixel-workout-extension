@@ -10,8 +10,8 @@ function isSafeUrl(url) {
 }
 
 let cooldownUntil = 0;
-const COOLDOWN_PERIOD_SKIP = 15 * 60 * 1000;     // 15 minutes for skip
-const COOLDOWN_PERIOD_WORKOUT = 30 * 60 * 1000; // 30 minutes for completed workout
+const COOLDOWN_PERIOD_SKIP = 30 * 60 * 1000;          // 30 minutes after skip (also covers a started workout)
+const COOLDOWN_PERIOD_WORKOUT = 2 * 60 * 60 * 1000;   // 2 hours after a completed workout
 
 /**
  * Show settings page to the user, so he can start using extension
@@ -200,8 +200,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
   if (message.action === 'startWorkout') {
-    // Start cooldown immediately when workout begins
-    startCooldown(COOLDOWN_PERIOD_WORKOUT);
+    // Short cooldown while the workout is in progress; the 2-hour reward
+    // is only granted once the workout site reports completion.
+    startCooldown(COOLDOWN_PERIOD_SKIP);
     incrementDailyCount().then(() => {
       sendResponse({success: true});
     });
@@ -252,11 +253,11 @@ async function checkUrl(url, tabId) {
 }
 
 function handleBackToExtension(tabId) {
+  // Completed workout earns the long cooldown, whether or not there's a page to return to
+  startCooldown(COOLDOWN_PERIOD_WORKOUT);
+
   chrome.storage.local.get(['originalUrl'], (result) => {
     if (result.originalUrl && isSafeUrl(result.originalUrl)) {
-      // Start cooldown BEFORE redirecting back (longer duration for completed workout)
-      startCooldown(COOLDOWN_PERIOD_WORKOUT);
-
       // Redirect to the original URL
       chrome.tabs.update(tabId, { url: result.originalUrl });
 
