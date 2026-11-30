@@ -6,19 +6,19 @@
   // Classes for the workout types this version knows. A type the site adds
   // later gets PLAIN_WORKOUT_CLASS, so older versions still show its button.
   const WORKOUT_CLASSES = {
-    strength: 'btn-strength overflow-hidden text-orange-800 min-w-[220px] bg-orange-200 shadow-[0_6px_20px_theme(colors.orange.200/45%),inset_0_1px_0_rgba(255,255,255,0.5)] hover:scale-[1.04] hover:shadow-[0_10px_32px_theme(colors.orange.200/60%),inset_0_1px_0_rgba(255,255,255,0.5)]',
-    stretch: 'btn-stretch overflow-hidden text-teal-800 min-w-[220px] bg-teal-300 shadow-[0_6px_20px_theme(colors.teal.300/45%),inset_0_1px_0_rgba(255,255,255,0.5)] hover:shadow-[0_10px_32px_theme(colors.teal.300/60%)]',
-    balanced: 'btn-balance overflow-hidden text-white min-w-[220px] bg-[#f87171] shadow-[0_6px_20px_#f8717173,inset_0_1px_0_rgba(255,255,255,0.5)] hover:shadow-[0_10px_32px_#f8717199]',
-    posture: 'btn-posture overflow-hidden text-[#1a1025] min-w-[300px] bg-gradient-to-r from-orange-300 via-rose-300 to-pink-400 shadow-[0_6px_20px_rgba(244,114,182,0.45),inset_0_1px_0_rgba(255,255,255,0.5)] hover:scale-[1.04] hover:shadow-[0_10px_32px_rgba(244,114,182,0.6),inset_0_1px_0_rgba(255,255,255,0.5)]'
+    strength: 'btn-strength overflow-hidden text-orange-800 bg-orange-200 shadow-[0_6px_20px_theme(colors.orange.200/45%),inset_0_1px_0_rgba(255,255,255,0.5)] hover:scale-[1.04] hover:shadow-[0_10px_32px_theme(colors.orange.200/60%),inset_0_1px_0_rgba(255,255,255,0.5)]',
+    stretch: 'btn-stretch overflow-hidden text-teal-800 bg-teal-300 shadow-[0_6px_20px_theme(colors.teal.300/45%),inset_0_1px_0_rgba(255,255,255,0.5)] hover:shadow-[0_10px_32px_theme(colors.teal.300/60%)]',
+    balanced: 'btn-balance overflow-hidden text-white bg-[#f87171] shadow-[0_6px_20px_#f8717173,inset_0_1px_0_rgba(255,255,255,0.5)] hover:shadow-[0_10px_32px_#f8717199]',
+    posture: 'btn-posture overflow-hidden text-[#1a1025] bg-gradient-to-r from-orange-300 via-rose-300 to-pink-400 shadow-[0_6px_20px_rgba(244,114,182,0.45),inset_0_1px_0_rgba(255,255,255,0.5)] hover:scale-[1.04] hover:shadow-[0_10px_32px_rgba(244,114,182,0.6),inset_0_1px_0_rgba(255,255,255,0.5)]'
   };
-  const PLAIN_WORKOUT_CLASS = 'text-[#1a1025] min-w-[220px] bg-white shadow-[0_6px_20px_rgba(26,16,37,0.08)] hover:scale-[1.04]';
+  const PLAIN_WORKOUT_CLASS = 'text-[#1a1025] bg-white shadow-[0_6px_20px_rgba(26,16,37,0.08)] hover:scale-[1.04]';
 
   // The buttons before /extension/home answers, or when it can't be reached.
   const DEFAULT_WORKOUTS = [
-    { type: 'strength', label: 'Go Strength', emoji: '💪', hint: "Push-ups, squats, planks. You'll feel it tomorrow. 🔋" },
-    { type: 'stretch', label: 'Go Stretch', emoji: '🤸', hint: 'Mobility and tension relief. No sweat, literally. 🧘' },
-    { type: 'balanced', label: 'Go Balanced', emoji: '⚖️', hint: 'A little strength, a little mobility. Good for any moment. ✨' },
-    { type: 'posture', label: 'Go Unshrimp', emoji: '🦐', hint: 'Open up your chest and shoulders. Undo the slouch. 🦐' }
+    { type: 'strength', label: 'Strength', emoji: '💪', hint: "Push-ups, squats, planks. You'll feel it tomorrow. 🔋" },
+    { type: 'stretch', label: 'Stretch', emoji: '🤸', hint: 'Mobility and tension relief. No sweat, literally. 🧘' },
+    { type: 'balanced', label: 'Balanced', emoji: '⚖️', hint: 'A little strength, a little mobility. Good for any moment. ✨' },
+    { type: 'posture', label: 'Posture', emoji: '🦐', hint: 'Open up your chest and shoulders. Undo the slouch. 🦐' }
   ];
 
   let originalUrl = '#';
@@ -44,6 +44,11 @@
   $: challenges = isSignedIn && Array.isArray(home?.challenges) ? home.challenges.filter((challenge) => challenge?.id) : [];
   $: crew = isSignedIn && Array.isArray(home?.crew?.members) && home.crew.members.length ? home.crew : null;
   $: hasCards = challenges.length > 0 || crew;
+  // Mars users and guests grow a base; a user without Mars gets the plain headline.
+  $: marsHeadline = home?.user?.gamification !== false;
+  // The status bar from the site's finish slide: the user's level and their
+  // crew's. Hidden while the site doesn't send `levels`.
+  $: levelMeters = isSignedIn ? [levelMeter(home?.levels?.me, 'me'), levelMeter(home?.levels?.crew, 'crew')].filter(Boolean) : [];
 
   onMount(() => {
     init();
@@ -151,6 +156,11 @@
     });
   }
 
+  // The site may still send "Go Strength"; the compact tiles show "Strength".
+  function shortLabel(label) {
+    return String(label).replace(/^Go\s+/i, '');
+  }
+
   function workoutUrl(workout) {
     return siteUrl(workout.url) || `${base_workout_url}&workout_type=${encodeURIComponent(workout.type)}`;
   }
@@ -168,6 +178,25 @@
     goToWorkout(siteUrl(home?.links?.dashboard) || `${API_BASE_URL}/dashboard`);
   }
 
+  // One meter of the status bar, or null when the site sent nothing usable.
+  // `levels.me` / `levels.crew`: { number, title, into, span, to_next, top },
+  // the crew's with its `name` (the site's Level::Progress).
+  const PIXELS = 20;
+  function levelMeter(level, kind) {
+    if (!level || !(level.number > 0)) return null;
+    const top = level.top === true || !(level.span > 0);
+    const lit = top ? PIXELS : Math.min(PIXELS, Math.max(0, Math.floor(((level.into || 0) * PIXELS) / level.span)));
+    const owner = kind === 'crew' ? `${level.name || 'Crew'} · Crew level` : 'Your level';
+    return {
+      kind,
+      number: level.number,
+      name: kind === 'crew' ? level.name || '' : '',
+      toNext: top ? null : Math.max(0, level.to_next || 0).toLocaleString(),
+      lit,
+      tip: `${owner} ${level.number}${level.title ? ` · ${level.title}` : ''}${top ? ' · Top level for now' : ''}`
+    };
+  }
+
   // "Next: Tomorrow · Squat 50 s"
   function nextText(next) {
     if (!next?.summary) return '';
@@ -175,7 +204,8 @@
   }
 </script>
 
-<div class="relative bg-[#f0eef8] min-h-screen flex flex-col">
+<!-- overflow-x-clip: the edge tiles' hidden hints reach past the window. -->
+<div class="relative bg-[#f0eef8] min-h-screen flex flex-col overflow-x-clip">
   <div class="absolute inset-x-0 -top-40 -z-10 transform-gpu overflow-hidden blur-3xl sm:-top-80" aria-hidden="true">
     <div class="relative left-[calc(50%-11rem)] aspect-[1155/678] w-[36.125rem] -translate-x-1/2 rotate-[30deg] bg-gradient-to-tr from-[#ff80b5] to-[#9089fc] opacity-30 sm:left-[calc(50%-30rem)] sm:w-[72.1875rem]" style="clip-path: polygon(74.1% 44.1%, 100% 61.6%, 97.5% 26.9%, 85.5% 0.1%, 80.7% 2%, 72.5% 32.5%, 60.2% 62.4%, 52.4% 68.1%, 47.5% 58.3%, 45.2% 34.5%, 27.5% 76.7%, 0.1% 64.9%, 17.9% 100%, 27.6% 76.8%, 76.1% 97.7%, 74.1% 44.1%)"></div>
   </div>
@@ -210,7 +240,44 @@
     <!-- Hidden (not removed) until we know the guest has met Marti, so a new guest
          doesn't see the workout buttons flash before the journey screen. -->
     <div class="contents" class:invisible={!showContent}>
-    <h1 class="text-[clamp(28px,5vw,48px)] font-extrabold text-center leading-[1.15] bg-gradient-to-r from-orange-400 via-rose-400 to-fuchsia-500 bg-clip-text text-transparent">Got a minute for<br>your health?</h1>
+    {#if levelMeters.length}
+    <section
+      class="grid w-full max-w-[600px] rounded-2xl bg-white/85 shadow-[0_6px_20px_rgba(26,16,37,0.06)] {levelMeters.length > 1 ? 'grid-cols-2' : ''}"
+      aria-label="Levels"
+    >
+      {#each levelMeters as meter, index (meter.kind)}
+        <div
+          class="tooltip tooltip-bottom flex min-w-0 flex-col gap-1.5 px-4 py-3 text-left sm:px-5 {index ? 'border-l border-[#1a1025]/8' : ''}"
+          data-tip={meter.tip}
+        >
+          <span class="sr-only">{meter.tip}{meter.toNext !== null ? `, ${meter.toNext} m² to the next level` : ''}.</span>
+          <div class="flex items-center justify-between gap-2" aria-hidden="true">
+            <p class="flex min-w-0 items-center gap-1.5 text-base font-bold whitespace-nowrap text-[#4f7d1f] tabular-nums">
+              {#if meter.kind === 'crew'}
+                <svg class="size-4 shrink-0 text-[#6b6390]" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M15 14.5a5 5 0 0 1 6.5 5.5"/></svg>
+              {:else}
+                <svg class="size-4 shrink-0 text-[#6b6390]" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+              {/if}
+              <span class="shrink-0">Lv&nbsp;{meter.number}</span>
+              {#if meter.name}<span class="truncate font-semibold text-[#9991b8] max-sm:hidden">{meter.name}</span>{/if}
+            </p>
+            {#if meter.toNext !== null}
+              <p class="shrink-0 text-sm font-semibold whitespace-nowrap text-[#9991b8] tabular-nums">{meter.toNext}&nbsp;m²<span class="max-sm:hidden">&nbsp;to go</span></p>
+            {/if}
+          </div>
+          <div class="grid grid-cols-20 gap-0.5" aria-hidden="true">
+            {#each { length: PIXELS } as _, i}
+              <div class="h-2.5 rounded-xs {i < meter.lit ? 'bg-[#4f7d1f]' : 'bg-[#1a1025]/8'}"></div>
+            {/each}
+          </div>
+        </div>
+      {/each}
+    </section>
+    {/if}
+
+    <h1 class="max-w-[20ch] text-[clamp(28px,5vw,48px)] font-extrabold text-center leading-[1.15] text-balance bg-gradient-to-r from-orange-400 via-rose-400 to-fuchsia-500 bg-clip-text text-transparent">
+      {marsHeadline ? 'Got a minute to grow your Mars base?' : 'Got a minute for your health?'}
+    </h1>
 
     {#if challenges.length}
     <section class="w-full max-w-xl flex flex-col gap-3" aria-label="Your challenges">
@@ -316,19 +383,17 @@
       <p class="-mb-3 text-sm font-semibold text-[#9991b8]">Or a quick workout</p>
     {/if}
 
-    <div class="flex gap-3.5 flex-wrap justify-center max-w-[720px]">
+    <div class="grid w-full max-w-[600px] grid-cols-2 gap-3 sm:grid-cols-4">
       {#each workouts as workout (workout.type)}
-        <div class="{workout.type === 'posture' ? 'w-full flex justify-center' : ''}">
-          <div class="tooltip tooltip-top" data-tip={workout.hint || null}>
-            <button
-              type="button"
-              on:click={() => goToWorkout(workoutUrl(workout))}
-              class="relative px-14 py-[18px] border-0 rounded-2xl text-lg font-bold cursor-pointer outline-none flex items-center gap-2 justify-center transition-[transform,box-shadow] duration-[120ms] active:scale-95 {WORKOUT_CLASSES[workout.type] || PLAIN_WORKOUT_CLASS}"
-            >
-              {#if workout.emoji}<span class="emoji inline-block text-2xl leading-none transition-transform duration-200">{workout.emoji}</span>{/if}
-              {workout.label}
-            </button>
-          </div>
+        <div class="tooltip tooltip-top" data-tip={workout.hint || null}>
+          <button
+            type="button"
+            on:click={() => goToWorkout(workoutUrl(workout))}
+            class="relative w-full h-full px-3 py-4 border-0 rounded-2xl text-base font-bold leading-tight cursor-pointer outline-none flex flex-col items-center justify-center gap-1.5 transition-[transform,box-shadow] duration-[120ms] active:scale-95 {WORKOUT_CLASSES[workout.type] || PLAIN_WORKOUT_CLASS}"
+          >
+            {#if workout.emoji}<span class="emoji inline-block text-[28px] leading-none transition-transform duration-200">{workout.emoji}</span>{/if}
+            {shortLabel(workout.label)}
+          </button>
         </div>
       {/each}
     </div>
