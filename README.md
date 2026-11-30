@@ -10,8 +10,8 @@ You add your guilty-pleasure sites — social media, news, YouTube, whatever pul
 
 It's a site blocker, but instead of blocking you outright, it nudges you to move your body first.
 
-- **Start a workout** — opens a short exercise (takes about a minute), then returns you to the page you were trying to visit. Reminders pause for 30 minutes.
-- **Skip** — go straight to the site, no judgment. Reminders pause for 15 minutes.
+- **Start a workout** — opens a short exercise (takes about a minute), then returns you to the page you were trying to visit. Reminders pause for 2 hours.
+- **Skip** — go straight to the site, no judgment. Reminders pause for 30 minutes.
 
 Your list of distraction sites stays on your device. Nothing is sent to any server. See for yourself.
 
@@ -26,7 +26,7 @@ Your list of distraction sites stays on your device. Nothing is sent to any serv
 
 - Customizable list of distraction sites (add or remove anytime)
 - Quick workout suggestions powered by [1 Pixel Workout](https://1pixelworkout.com)
-- Smart cooldown (30 min after workout, 15 min after skip) so the extension doesn't get annoying
+- Smart cooldown (2 hours after a workout, 30 min after skip) so the extension doesn't get annoying
 - Works with any Chromium-based browser (Chrome, Edge, Brave, Arc)
 - No account required for basic use. Get more workouts with a free account. Unlimited workouts with Pro subscription.
 - Privacy-first: your site list is stored locally in your browser, never transmitted
