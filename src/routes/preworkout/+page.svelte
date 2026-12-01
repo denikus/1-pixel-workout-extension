@@ -44,6 +44,9 @@
   $: challenges = isSignedIn && Array.isArray(home?.challenges) ? home.challenges.filter((challenge) => challenge?.id) : [];
   $: crew = isSignedIn && Array.isArray(home?.crew?.members) && home.crew.members.length ? home.crew : null;
   $: hasCards = challenges.length > 0 || crew;
+  // Like the site's finish slide: the user's row with one above and one below
+  // (three rows, clamped at the top and bottom of the table).
+  $: crewRows = crew ? rowsAroundMe(crew.members) : [];
   // Mars users and guests grow a base; a user without Mars gets the plain headline.
   $: marsHeadline = home?.user?.gamification !== false;
   // The status bar from the site's finish slide: the user's level and their
@@ -197,6 +200,13 @@
     };
   }
 
+  function rowsAroundMe(members) {
+    const me = members.findIndex((member) => member?.me);
+    if (me < 0) return members.slice(0, 3);
+    const start = Math.max(0, Math.min(me - 1, members.length - 3));
+    return members.slice(start, start + 3);
+  }
+
   // "Next: Tomorrow · Squat 50 s"
   function nextText(next) {
     if (!next?.summary) return '';
@@ -282,6 +292,25 @@
     {#if challenges.length}
     <section class="w-full max-w-xl flex flex-col gap-3" aria-label="Your challenges">
       {#each challenges as challenge (challenge.id)}
+        {#if challenge.state === 'done'}
+        <!-- Today's part is done: one slim line, the crew's progress, and a link. -->
+        <div class="rounded-2xl bg-white/85 px-5 py-3 flex items-center gap-3 shadow-[0_6px_20px_rgba(26,16,37,0.06)]">
+          <div class="flex-1 min-w-0">
+            <p class="truncate text-[15px] font-semibold text-emerald-700">
+              ✅ <span class="text-[#1a1025]">{challenge.name}</span> · done for today
+            </p>
+            {#if challenge.crew_today?.label}<p class="text-xs font-semibold text-[#9991b8]">{challenge.crew_today.label}</p>{/if}
+          </div>
+          {#if siteUrl(challenge.url)}
+            <a
+              href={siteUrl(challenge.url)}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="shrink-0 text-sm font-semibold text-[#7c6fb0] underline decoration-dotted underline-offset-2 hover:text-[#1a1025]"
+            >More info</a>
+          {/if}
+        </div>
+        {:else}
         <div class="rounded-2xl bg-white/85 px-5 py-4 flex flex-wrap items-center gap-4 shadow-[0_6px_20px_rgba(26,16,37,0.06)]">
           <div class="flex-1 min-w-[200px]">
             <p class="text-xs font-bold uppercase tracking-wide text-[#9991b8]">
@@ -290,9 +319,6 @@
             <h2 class="text-xl font-extrabold text-[#1a1025] leading-tight">{challenge.name}</h2>
             {#if challenge.state === 'due' && challenge.today?.summary}
               <p class="mt-1 text-[15px] font-semibold text-[#6b6390]">{challenge.today.summary}</p>
-            {:else if challenge.state === 'done'}
-              <p class="mt-1 text-[15px] font-semibold text-emerald-700">✅ Done for today</p>
-              {#if challenge.next}<p class="text-sm text-[#6b6390]">{nextText(challenge.next)}</p>{/if}
             {:else if challenge.state === 'rest'}
               <p class="mt-1 text-[15px] font-semibold text-[#6b6390]">😴 Rest day</p>
               {#if challenge.next}<p class="text-sm text-[#6b6390]">{nextText(challenge.next)}</p>{/if}
@@ -323,6 +349,7 @@
             >Open</a>
           {/if}
         </div>
+        {/if}
       {/each}
     </section>
     {/if}
@@ -337,7 +364,7 @@
       </div>
       <ol class="mt-2">
         <!-- `rank` is unique; `place` is shared by members with the same m², as on the site. -->
-        {#each crew.members as member (member.rank)}
+        {#each crewRows as member (member.rank)}
           <li class="flex items-center gap-3 py-2 border-t border-black/5 first:border-0">
             <span class="w-5 text-sm text-[#9991b8] tabular-nums">{member.place ?? member.rank}</span>
             {#if crew.changes_label}
