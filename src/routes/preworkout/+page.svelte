@@ -336,9 +336,10 @@
         {/if}
       </div>
       <ol class="mt-2">
+        <!-- `rank` is unique; `place` is shared by members with the same m², as on the site. -->
         {#each crew.members as member (member.rank)}
           <li class="flex items-center gap-3 py-2 border-t border-black/5 first:border-0">
-            <span class="w-5 text-sm text-[#9991b8] tabular-nums">{member.rank}</span>
+            <span class="w-5 text-sm text-[#9991b8] tabular-nums">{member.place ?? member.rank}</span>
             {#if crew.changes_label}
               <span class="w-9 text-sm font-semibold tabular-nums {member.place_change > 0 ? 'text-emerald-700' : member.place_change < 0 ? 'text-rose-600' : 'text-black/25'}">
                 {member.place_change > 0 ? `↑${member.place_change}` : member.place_change < 0 ? `↓${-member.place_change}` : '–'}
