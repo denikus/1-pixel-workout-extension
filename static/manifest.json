@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "1 Pixel Workout",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "description": "Turn doomscrolling into short workouts. Every minute you move terraforms 1 m² of Mars",
   "icons": {
     "16": "favicon-16x16.png",
